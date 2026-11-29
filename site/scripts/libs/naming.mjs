@@ -85,7 +85,9 @@ export function isLectureAsset(relToLecture) {
     relToLecture === 'LECTURE.md' ||
     relToLecture.startsWith('images/') ||
     relToLecture.startsWith('demos/') ||
-    relToLecture.startsWith('generated/')
+    relToLecture.startsWith('generated/') ||
+    // 本文の途中のデモに出す、完成の手前のコード（::::sheetdemo{stage="..."}。sheets.mjs の codeDirFor）
+    relToLecture.startsWith('stages/')
   );
 }
 
