@@ -30,6 +30,7 @@ import {
   parseLectureOrder,
   stripLeadingH1,
 } from './libs/markdown.mjs';
+import { previousProjectLecture } from './libs/lectures.mjs';
 import { downloadUrlFor, parseLectureRel } from './libs/naming.mjs';
 import { DOCS_DIR, PUBLIC_DIR, REPO_SUBDIR, ROOT } from './libs/paths.mjs';
 import { expandSentinels } from './libs/sentinels.mjs';
@@ -38,21 +39,38 @@ const MAX_FILE_BYTES = 200 * 1024;
 const PUBLISH_FLAG = 'docs';
 
 /**
- * レクチャーが完成例 (example/) を持っていれば、配布 ZIP の URL を返す。
- * build-downloads.mjs が ZIP にするのは example/ なので、判定もそれに合わせる。
- * naming.mjs の命名規約 (<sec>-<lec>.zip) を build-downloads.mjs と共有する。対象でなければ null。
+ * レクチャーの source dir が配布 ZIP を持つなら、その URL を返す。対象でなければ null。
+ * naming.mjs の命名規約 (<sec>-<lec>.zip) を build-downloads.mjs と共有する。
  * 本文中に手書きした `./project.zip` リンクを transformLinks でこの URL に差し替えるために使う。
+ *
+ * build-downloads.mjs は project 方式 (package.json) と example 方式 (example/index.html) の
+ * どちらにも ZIP を出すので、両方を対象にする。
  */
+const ZIP_MARKERS = ['package.json', 'example/index.html', 'example/vba', 'example/gas'];
+
 async function resolveDownloadUrl(sourceDir, base) {
   const parsed = parseLectureRel(sourceDir);
   if (!parsed) return null;
-  try {
-    await stat(path.join(ROOT, sourceDir, 'example'));
-  } catch (e) {
-    if (e.code === 'ENOENT') return null;
-    throw e;
+  for (const marker of ZIP_MARKERS) {
+    try {
+      await stat(path.join(ROOT, sourceDir, ...marker.split('/')));
+      return downloadUrlFor(base, parsed.sec, parsed.lec);
+    } catch (e) {
+      if (e.code !== 'ENOENT') throw e;
+    }
   }
-  return downloadUrlFor(base, parsed.sec, parsed.lec);
+  return null;
+}
+
+/**
+ * 本文の `./start.zip`（その節を始める状態）の差し替え先。前の節を終えた状態の ZIP。
+ * 前の節（libs/lectures.mjs の previousProjectLecture）が無いか、ZIP を持たなければ null
+ * （`./start.zip` は書き換えずに残る）。
+ */
+async function resolveStartUrl(sourceDir, base) {
+  if (!parseLectureRel(sourceDir)) return null;
+  const prev = previousProjectLecture(sourceDir);
+  return prev ? resolveDownloadUrl(prev, base) : null;
 }
 
 async function syncFile({
@@ -75,22 +93,26 @@ async function syncFile({
   const title = srcFm.title || '名称不明';
   const description = srcFm.description || extractDescription(bodyAfterFm);
   const downloadUrl = await resolveDownloadUrl(sourceDir, config.base);
+  const startUrl = await resolveStartUrl(sourceDir, config.base);
   let body = transformLinks(stripLeadingH1(bodyAfterFm), {
     sourceDir,
     sourceSiteUrl,
     repo: config.repo,
     base: config.base,
     downloadUrl,
+    startUrl,
   });
 
   // `::codeview` / `::assets` / `::preview` センチネルを、実ファイルから生成したブロックに展開する。
-  // レクチャー以外（トップ・セクション概要）でも `::preview{src="..."}` だけは使えるので、常に通す。
+  // レクチャー以外（トップページ・章の概要）でも呼ぶ。そちらで使えるのは行き先を明示した
+  // `::preview{src="<sec>/<lec>"}` だけで、他は警告を出して消える。
   const lecture = parseLectureRel(sourceDir);
   body = await expandSentinels(body, {
     lectureAbsDir: path.join(ROOT, ...sourceDir.split('/')),
     sec: lecture?.sec,
     lec: lecture?.lec,
     base: config.base,
+    where: sourceDir,
   });
 
   const sidebar = srcFm.sidebar || {};

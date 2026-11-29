@@ -7,6 +7,14 @@
 
 **受講者は非エンジニア中心。Windows を主な想定**（Mac は補足として併記する）。コマンドを打つ手順は
 原則として書かない。教材は「Codex に何と言うか」と「出てきたものをどう確かめるか」で構成する。
+handson-builder スキルの骨格（`sections/` ＋ Starlight の `site/`）を使っている。
+
+- 作るもの: 座席表（`02-seating-chart`、5 節で育てる）、交通費の集計の例（`04-data-and-logic/03-web-app`）、
+  シフト表（`05-shift-table/03-local-logic`）、自分の業務ツールのひな形（`06-apply/04-build`）。
+  コードは受講者ではなく Codex が書く
+- スタック: 静的ブラウザ（ビルド・パッケージ管理なし）。`index.html` をダブルクリックで開くだけで動く
+- 節の形は example 方式。動くコードは各節の `example/` に置く
+- 配布 ZIP を展開したときのフォルダ名はセクションごと（下の「配布 ZIP のルートフォルダ名」）
 
 ## 用語：セクションとレクチャー
 
@@ -17,7 +25,19 @@
 
 - レクチャーは `README.md`（プロジェクト説明）と `LECTURE.md`（教材本文, `docs: true`）を持つ
 - ディレクトリ名は `NN-<slug>`。番号がサイト sidebar の並び順になる
-- 説明図は各レクチャーの `images/` に SVG で置く（`00-thumbnail.svg` を先頭サムネに）
+- 説明図は各レクチャーの `images/` に SVG で置く（`00-thumbnail.svg` を先頭サムネに）。図は genfig で
+  `images/` の `.py` から作る
+
+## スキル（サブモジュール）
+
+教材づくりで使うスキルは `.claude/skills/<name>` にサブモジュールで入れている。
+
+| パス | リポジトリ |
+|---|---|
+| `.claude/skills/genfig` | `seekseep/genfig-skill` |
+
+- clone するときは `git clone --recurse-submodules`、clone 済みなら `git submodule update --init`
+- スキルを直すときは、スキルのリポジトリに PR を出してマージし、`git submodule update --remote` で上げてからコミットする
 
 ## 技術スタック：静的ブラウザアプリ（ビルドなし）
 
@@ -31,7 +51,8 @@
 - ライブラリは原則使わない。必要なら CDN（cdnjs）から `<script>` で読み、バージョンは
   `npm view <pkg> version` で確認して URL に固定する
 - ES モジュールは使わず、`<script defer>` を読み込み順に並べる
-- 前の節の `example/` をコピーして差分を足す。フォルダをまたぐ共有ファイルは作らない
+- 前の節の `example/` をコピーして差分を足す（`tools/copy-lecture.sh <前の節> <次の節>`）。
+  フォルダをまたぐ共有ファイルは作らない
 - 解説用の小さなデモは `<lec>/demos/<name>/index.html`（複数可・ZIP には入らない）
 
 ### 外部通信をしない
@@ -56,12 +77,26 @@
 
 ```text
 /README.md              リポジトリ全体の説明（サイトのトップになる）
-/AGENTS.md              本ファイル（プロジェクト方針・目次の単一の情報源）
+/CLAUDE.md              作業するときの決まり
+/.claude/AGENTS.md      本ファイル（プロジェクト方針・目次の単一の情報源）
+/.claude/skills/genfig  図を作るスキル（サブモジュール）
 /sections/              セクション群（教材本体, 単一の情報源）
   README.md             当日までの準備 → /getting-started/
   TOOLS.md              使う道具 → /tools/
 /site/                  @astrojs/starlight の解説サイト（sections を取り込んで生成）
+/tools/copy-lecture.sh  前の節をコピーして次の節を作る
 /.github/workflows/     GitHub Pages デプロイ
+```
+
+## サイト（site/）の開発
+
+パッケージマネージャは **pnpm**（`site/package.json` の `packageManager` で固定）。
+
+```sh
+cd site
+pnpm install
+pnpm run dev      # http://localhost:4321（predev で previews / sync / downloads が走る）
+pnpm run build    # 本番ビルド
 ```
 
 ## サイトへの公開ルール
@@ -70,9 +105,15 @@
   Starlight のページになる
 - 文章は必ず `sections/` 側に書く。`site/src/content/docs/` は自動生成なので直接編集しない
 - 相対リンクは sync スクリプトが自動変換する（他レクチャー → サイト内 URL、ソースコード → GitHub blob、
-  画像 → GitHub raw）
-- **コード（`::codeview`）はページに出さない。** `example/` を持つレクチャーは末尾に
+  画像 → GitHub raw、`./project.zip` → その節の ZIP、`./start.zip` → 前の節の ZIP）
+- ZIP は `git ls-files --cached --others --exclude-standard` の結果を使う。
+  `.gitignore` 済みのもの（`node_modules/`・`dist/` など）は入らない
+- **コード（`::codeview`・`::diff`・`::tree`）はページに出さない。** `example/` を持つレクチャーは末尾に
   `:::download` で完成例の ZIP ボタンを置く（`[完成例をダウンロード](./project.zip)`）
+- 同じアプリを育てる節（`02-seating-chart` の 2 節目以降）は、導入の直後に
+  「前の節を終えていない人は、ここから始められます。」と `:::download` ＋ `[この節を始めるときのファイル](./start.zip)` を置く。
+  `./start.zip` の「前の節」はセクションをまたいでたどる（`site/scripts/libs/lectures.mjs`）ので、
+  別のアプリを始める節（`04-data-and-logic/03-web-app`・`05-shift-table/03-local-logic`・`06-apply/04-build`）には置かない
 - **動くアプリの埋め込み（`::preview`）も完成例には使わない。** 成果物が画像になる教材（座席表など）は
   **保存される画像そのもの**を、それ以外は**画面の静止画**を「できあがりの見本」として載せる
   （`images/result.png`）。`::preview` は、考え方を説明する小さなデモ（`demos/`）にだけ使う
