@@ -28,7 +28,7 @@ const NUMBERED = /^\d\d-/;
  * 章ごとに別の題材（別のブック・別のアプリ）で始め直す教材では false にする。章の最初の節は「前」が無くなり、
  * ::tree は作成・変更の印を付けず、::diff は全部の行が `+` になる。1 つの節だけ切りたいときは from="none"。
  */
-const PREVIOUS_ACROSS_CHAPTERS = true;
+const PREVIOUS_ACROSS_CHAPTERS = false;
 
 function exists(abs) {
   try {
