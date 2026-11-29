@@ -1,6 +1,7 @@
 import os
+import pathlib
 import sys
-sys.path.insert(0, os.path.expanduser("~/.claude/skills/genfig"))
+sys.path.insert(0, str(next(p / ".claude/skills/genfig" for p in pathlib.Path(__file__).resolve().parents if (p / ".claude/skills/genfig").is_dir())))
 from genfig import Canvas
 
 # overview: 自分の業務から課題を見つけ、相談し、作ってみて、持ち帰る
