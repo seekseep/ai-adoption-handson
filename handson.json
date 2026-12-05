@@ -2,6 +2,8 @@
   "title": "AI エージェント業務活用ハンズオン",
   "description": "Codex で座席表とシフト表を作りながら、AI エージェントの使い方と安全な線引きを身につける",
   "category": "ai",
+  "level": 1,
+  "audience": "AI エージェントを仕事で使い始めたい人（プログラミング不要）",
   "tags": [],
   "publishedAt": "2026-09-29",
   "visibility": "public",
