@@ -8,6 +8,7 @@
 **受講者は非エンジニア中心。Windows を主な想定**（Mac は補足として併記する）。コマンドを打つ手順は
 原則として書かない。教材は「Codex に何と言うか」と「出てきたものをどう確かめるか」で構成する。
 handson-builder スキルの骨格（`sections/` ＋ Starlight の `site/`）を使っている。
+サイトの部品と、`sections/` をページにする処理は、パッケージ [handson-kit](https://github.com/seekseep/handson-kit) にある。
 
 - 作るもの: 座席表（`02-seating-chart`、5 節で育てる）、交通費の集計の例（`04-data-and-logic/03-web-app`）、
   シフト表（`05-shift-table/03-local-logic`）、自分の業務ツールのひな形（`06-apply/04-build`）。
@@ -64,7 +65,7 @@ handson-builder スキルの骨格（`sections/` ＋ Starlight の `site/`）を
 
 ### 配布 ZIP のルートフォルダ名
 
-`site/scripts/libs/naming.mjs` の `EXAMPLE_ZIP_ROOTS` でセクションごとに決める
+`site/astro.config.mjs` の `zipRoot` でセクションごとに決める
 （`02-seating-chart` → `seating-chart/`、`05-shift-table` → `shift-table/`、既定は `app/`）。
 同じセクション内のどの節を解凍しても同じ名前になるので、前のフォルダに上書き展開して育てられる。
 
@@ -95,16 +96,16 @@ handson-builder スキルの骨格（`sections/` ＋ Starlight の `site/`）を
 ```sh
 cd site
 pnpm install
-pnpm run dev      # http://localhost:4321（predev で previews / sync / downloads が走る）
+pnpm run dev      # http://localhost:4321（sections/ の変更もすぐ出る）
 pnpm run build    # 本番ビルド
 ```
 
 ## サイトへの公開ルール
 
-- frontmatter に `docs: true` を持つマークダウンだけが `site/scripts/sync-lectures.mjs` に拾われ、
+- frontmatter に `docs: true` を持つマークダウンだけがサイトに載り、
   Starlight のページになる
 - 文章は必ず `sections/` 側に書く。`site/src/content/docs/` は自動生成なので直接編集しない
-- 相対リンクは sync スクリプトが自動変換する（他レクチャー → サイト内 URL、ソースコード → GitHub blob、
+- 相対リンクは handson-kit が自動変換する（他レクチャー → サイト内 URL、ソースコード → GitHub blob、
   画像 → GitHub raw、`./project.zip` → その節の ZIP、`./start.zip` → 前の節の ZIP）
 - ZIP は `git ls-files --cached --others --exclude-standard` の結果を使う。
   `.gitignore` 済みのもの（`node_modules/`・`dist/` など）は入らない
@@ -112,7 +113,7 @@ pnpm run build    # 本番ビルド
   `:::download` で完成例の ZIP ボタンを置く（`[完成例をダウンロード](./project.zip)`）
 - 同じアプリを育てる節（`02-seating-chart` の 2 節目以降）は、導入の直後に
   「前の節を終えていない人は、ここから始められます。」と `:::download` ＋ `[この節を始めるときのファイル](./start.zip)` を置く。
-  `./start.zip` の「前の節」はセクションをまたいでたどる（`site/scripts/libs/lectures.mjs`）ので、
+  `./start.zip` の「前の節」はセクションをまたいでたどる（`site/astro.config.mjs` の `previousAcrossChapters`）ので、
   別のアプリを始める節（`04-data-and-logic/03-web-app`・`05-shift-table/03-local-logic`・`06-apply/04-build`）には置かない
 - **動くアプリの埋め込み（`::preview`）も完成例には使わない。** 成果物が画像になる教材（座席表など）は
   **保存される画像そのもの**を、それ以外は**画面の静止画**を「できあがりの見本」として載せる
